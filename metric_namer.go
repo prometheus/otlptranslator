@@ -265,12 +265,17 @@ func normalizeName(name, unit string, metricType MetricType, namespace string, l
 		func(r rune) bool { return !isValidCompliantMetricChar(r) },
 	)
 
+	// For counters, drop a trailing "total" so it is re-added after the unit tokens.
+	if metricType == MetricTypeMonotonicCounter && len(nameTokens) > 0 && nameTokens[len(nameTokens)-1] == "total" {
+		nameTokens = nameTokens[:len(nameTokens)-1]
+	}
+
 	mainUnitSuffix, perUnitSuffix := buildUnitSuffixes(unit, legacyUnitMapping)
 	nameTokens = addUnitTokens(nameTokens, cleanUpUnit(mainUnitSuffix), cleanUpUnit(perUnitSuffix))
 
 	// Append _total for Counters
 	if metricType == MetricTypeMonotonicCounter {
-		nameTokens = append(removeItem(nameTokens, "total"), "total")
+		nameTokens = append(nameTokens, "total")
 	}
 
 	// Append _ratio for metrics with unit "1"
