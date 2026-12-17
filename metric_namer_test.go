@@ -163,10 +163,24 @@ func TestMetricNamer_Build(t *testing.T) {
 			wantMetricName: "requests_total",
 		},
 		{
-			name: "gauge with unit 1 gets ratio suffix",
+			name: "gauge with unit 1 does not get ratio suffix",
 			namer: MetricNamer{
 				UTF8Allowed:        false,
 				WithMetricSuffixes: true,
+			},
+			metric: Metric{
+				Name: "cpu_usage",
+				Unit: "1",
+				Type: MetricTypeGauge,
+			},
+			wantMetricName: "cpu_usage",
+		},
+		{
+			name: "gauge with unit 1 gets ratio suffix with legacy unit mapping",
+			namer: MetricNamer{
+				UTF8Allowed:        false,
+				WithMetricSuffixes: true,
+				LegacyUnitMapping:  true,
 			},
 			metric: Metric{
 				Name: "cpu_usage",
@@ -528,10 +542,24 @@ func TestMetricNamer_Build(t *testing.T) {
 			wantMetricName: "requêsts_total",
 		},
 		{
-			name: "utf8 gauge with unit 1 gets ratio suffix",
+			name: "utf8 gauge with unit 1 does not get ratio suffix",
 			namer: MetricNamer{
 				UTF8Allowed:        true,
 				WithMetricSuffixes: true,
+			},
+			metric: Metric{
+				Name: "cpu_usagé",
+				Unit: "1",
+				Type: MetricTypeGauge,
+			},
+			wantMetricName: "cpu_usagé",
+		},
+		{
+			name: "utf8 gauge with unit 1 gets ratio suffix with legacy unit mapping",
+			namer: MetricNamer{
+				UTF8Allowed:        true,
+				WithMetricSuffixes: true,
+				LegacyUnitMapping:  true,
 			},
 			metric: Metric{
 				Name: "cpu_usagé",
