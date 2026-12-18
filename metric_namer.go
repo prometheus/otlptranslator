@@ -122,8 +122,9 @@ type MetricNamer struct {
 	WithMetricSuffixes bool
 	UTF8Allowed        bool
 	// LegacyUnitMapping selects the pre-correction UCUM unit mappings (e.g.
-	// "TiBy" -> "tibibytes" instead of the spec-correct "tebibytes"). The
-	// default value (false) uses the spec-correct mappings. Set to true to
+	// "TiBy" -> "tibibytes" instead of the spec-correct "tebibytes") and
+	// appends "_ratio" to gauges with unit "1" when WithMetricSuffixes is true.
+	// The default value (false) follows the specification. Set to true to
 	// preserve metric names produced by older versions of this library.
 	LegacyUnitMapping bool
 }
@@ -273,12 +274,10 @@ func normalizeName(name, unit string, metricType MetricType, namespace string, l
 		nameTokens = append(removeItem(nameTokens, "total"), "total")
 	}
 
-	// Append _ratio for metrics with unit "1"
-	// Some OTel receivers improperly use unit "1" for counters of objects
-	// See https://github.com/open-telemetry/opentelemetry-collector-contrib/issues?q=is%3Aissue+some+metric+units+don%27t+follow+otel+semantic+conventions
-	// Until these issues have been fixed, we're appending `_ratio` for gauges ONLY
-	// Theoretically, counters could be ratios as well, but it's absurd (for mathematical reasons)
-	if unit == "1" && metricType == MetricTypeGauge {
+	// Older versions appended _ratio to gauges with unit "1". The specification
+	// no longer does, since "1" is any dimensionless quantity, so only do it
+	// for the legacy mapping.
+	if legacyUnitMapping && unit == "1" && metricType == MetricTypeGauge {
 		nameTokens = append(removeItem(nameTokens, "ratio"), "ratio")
 	}
 
@@ -349,12 +348,9 @@ func (mn *MetricNamer) buildMetricName(inputName, unit string, metricType Metric
 	}
 
 	if mn.WithMetricSuffixes {
-		// Append _ratio for metrics with unit "1"
-		// Some OTel receivers improperly use unit "1" for counters of objects
-		// See https://github.com/open-telemetry/opentelemetry-collector-contrib/issues?q=is%3Aissue+some+metric+units+don%27t+follow+otel+semantic+conventions
-		// Until these issues have been fixed, we're appending `_ratio` for gauges ONLY
-		// Theoretically, counters could be ratios as well, but it's absurd (for mathematical reasons)
-		if unit == "1" && metricType == MetricTypeGauge {
+		// Only the legacy mapping appends _ratio to gauges with unit "1", see
+		// normalizeName.
+		if mn.LegacyUnitMapping && unit == "1" && metricType == MetricTypeGauge {
 			name = trimSuffixAndDelimiter(name, "ratio")
 			defer func() {
 				name += "_ratio"
