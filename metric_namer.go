@@ -126,6 +126,19 @@ type MetricNamer struct {
 	// default value (false) uses the spec-correct mappings. Set to true to
 	// preserve metric names produced by older versions of this library.
 	LegacyUnitMapping bool
+	// LegacyCounterNaming restores the v1.0.0 behavior for monotonic counters
+	// when metric suffixes are enabled and UTF8Allowed is false: every "total"
+	// token is removed from the name before a single trailing "total" is
+	// appended, so "cache_total_bytes" becomes "cache_bytes_total". The default
+	// value (false) removes only a trailing "total", which matches the
+	// UTF-8 strategy and the OpenTelemetry to Prometheus specification.
+	//
+	// When migrating, check whether a counter name that now keeps a "total"
+	// token collides with another metric family once its final "_total" is
+	// dropped. For example, it has been reported that a gauge named
+	// "cache_total_bytes" next to a counter named "cache_total_bytes_total" can
+	// make OpenMetrics parsers see two families with the same "# TYPE" name.
+	LegacyCounterNaming bool
 }
 
 // NewMetricNamer creates a MetricNamer with the specified namespace (can be
@@ -212,7 +225,7 @@ func (mn *MetricNamer) buildCompliantMetricName(name, unit string, metricType Me
 
 	// Full normalization following standard Prometheus naming conventions
 	if mn.WithMetricSuffixes {
-		normalizedName = normalizeName(name, unit, metricType, mn.Namespace, mn.LegacyUnitMapping)
+		normalizedName = normalizeName(name, unit, metricType, mn.Namespace, mn.LegacyUnitMapping, mn.LegacyCounterNaming)
 		return
 	}
 
@@ -256,7 +269,7 @@ func replaceInvalidMetricChar(r rune) rune {
 }
 
 // Build a normalized name for the specified metric.
-func normalizeName(name, unit string, metricType MetricType, namespace string, legacyUnitMapping bool) string {
+func normalizeName(name, unit string, metricType MetricType, namespace string, legacyUnitMapping, legacyCounterNaming bool) string {
 	// Split metric name into "tokens" (of supported metric name runes).
 	// Note that this has the side effect of replacing multiple consecutive underscores with a single underscore.
 	// This is part of the OTel to Prometheus specification: https://github.com/open-telemetry/opentelemetry-specification/blob/v1.38.0/specification/compatibility/prometheus_and_openmetrics.md#otlp-metric-points-to-prometheus.
@@ -265,12 +278,19 @@ func normalizeName(name, unit string, metricType MetricType, namespace string, l
 		func(r rune) bool { return !isValidCompliantMetricChar(r) },
 	)
 
+	if !legacyCounterNaming && metricType == MetricTypeMonotonicCounter && len(nameTokens) > 0 && nameTokens[len(nameTokens)-1] == "total" {
+		nameTokens = nameTokens[:len(nameTokens)-1]
+	}
+
 	mainUnitSuffix, perUnitSuffix := buildUnitSuffixes(unit, legacyUnitMapping)
 	nameTokens = addUnitTokens(nameTokens, cleanUpUnit(mainUnitSuffix), cleanUpUnit(perUnitSuffix))
 
-	// Append _total for Counters
 	if metricType == MetricTypeMonotonicCounter {
-		nameTokens = append(removeItem(nameTokens, "total"), "total")
+		if legacyCounterNaming {
+			nameTokens = append(removeItem(nameTokens, "total"), "total")
+		} else {
+			nameTokens = append(nameTokens, "total")
+		}
 	}
 
 	// Append _ratio for metrics with unit "1"

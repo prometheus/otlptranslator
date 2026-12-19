@@ -296,6 +296,128 @@ func TestMetricNamer_Build(t *testing.T) {
 			wantMetricName: "requests_total",
 		},
 		{
+			name: "counter keeps non-trailing total token",
+			namer: MetricNamer{
+				UTF8Allowed:        false,
+				WithMetricSuffixes: true,
+			},
+			metric: Metric{
+				Name: "cache_total_bytes_total",
+				Unit: "",
+				Type: MetricTypeMonotonicCounter,
+			},
+			wantMetricName: "cache_total_bytes_total",
+		},
+		{
+			name: "counter keeps non-trailing total token and appends total",
+			namer: MetricNamer{
+				UTF8Allowed:        false,
+				WithMetricSuffixes: true,
+			},
+			metric: Metric{
+				Name: "queue_total_depth",
+				Unit: "",
+				Type: MetricTypeMonotonicCounter,
+			},
+			wantMetricName: "queue_total_depth_total",
+		},
+		{
+			name: "counter with non-trailing total token and trailing total",
+			namer: MetricNamer{
+				UTF8Allowed:        false,
+				WithMetricSuffixes: true,
+			},
+			metric: Metric{
+				Name: "queue_total_depth_total",
+				Unit: "",
+				Type: MetricTypeMonotonicCounter,
+			},
+			wantMetricName: "queue_total_depth_total",
+		},
+		{
+			name: "counter with trailing total and unit puts total last",
+			namer: MetricNamer{
+				UTF8Allowed:        false,
+				WithMetricSuffixes: true,
+			},
+			metric: Metric{
+				Name: "requests_total",
+				Unit: "s",
+				Type: MetricTypeMonotonicCounter,
+			},
+			wantMetricName: "requests_seconds_total",
+			wantUnitName:   "seconds",
+		},
+		{
+			name: "counter with non-trailing total and unit already in name",
+			namer: MetricNamer{
+				UTF8Allowed:        false,
+				WithMetricSuffixes: true,
+			},
+			metric: Metric{
+				Name: "cache_total_bytes",
+				Unit: "By",
+				Type: MetricTypeMonotonicCounter,
+			},
+			wantMetricName: "cache_total_bytes_total",
+			wantUnitName:   "bytes",
+		},
+		{
+			name: "counter keeps non-trailing total token with UTF8Allowed",
+			namer: MetricNamer{
+				UTF8Allowed:        true,
+				WithMetricSuffixes: true,
+			},
+			metric: Metric{
+				Name: "cache_total_bytes_total",
+				Unit: "",
+				Type: MetricTypeMonotonicCounter,
+			},
+			wantMetricName: "cache_total_bytes_total",
+		},
+		{
+			name: "counter with repeated trailing total only strips one",
+			namer: MetricNamer{
+				UTF8Allowed:        false,
+				WithMetricSuffixes: true,
+			},
+			metric: Metric{
+				Name: "foo_total_total",
+				Unit: "",
+				Type: MetricTypeMonotonicCounter,
+			},
+			wantMetricName: "foo_total_total",
+		},
+		{
+			name: "legacy counter naming removes non-trailing total token",
+			namer: MetricNamer{
+				UTF8Allowed:         false,
+				WithMetricSuffixes:  true,
+				LegacyCounterNaming: true,
+			},
+			metric: Metric{
+				Name: "cache_total_bytes_total",
+				Unit: "",
+				Type: MetricTypeMonotonicCounter,
+			},
+			wantMetricName: "cache_bytes_total",
+		},
+		{
+			name: "legacy counter naming with trailing total and unit",
+			namer: MetricNamer{
+				UTF8Allowed:         false,
+				WithMetricSuffixes:  true,
+				LegacyCounterNaming: true,
+			},
+			metric: Metric{
+				Name: "requests_total",
+				Unit: "s",
+				Type: MetricTypeMonotonicCounter,
+			},
+			wantMetricName: "requests_seconds_total",
+			wantUnitName:   "seconds",
+		},
+		{
 			name: "metric name already contains ratio suffix",
 			namer: MetricNamer{
 				UTF8Allowed:        false,
