@@ -376,6 +376,48 @@ func TestMetricNamer_Build(t *testing.T) {
 			wantMetricName: "cache_total_bytes_total",
 		},
 		{
+			name: "counter with repeated trailing total only strips one",
+			namer: MetricNamer{
+				UTF8Allowed:        false,
+				WithMetricSuffixes: true,
+			},
+			metric: Metric{
+				Name: "foo_total_total",
+				Unit: "",
+				Type: MetricTypeMonotonicCounter,
+			},
+			wantMetricName: "foo_total_total",
+		},
+		{
+			name: "legacy counter naming removes non-trailing total token",
+			namer: MetricNamer{
+				UTF8Allowed:         false,
+				WithMetricSuffixes:  true,
+				LegacyCounterNaming: true,
+			},
+			metric: Metric{
+				Name: "cache_total_bytes_total",
+				Unit: "",
+				Type: MetricTypeMonotonicCounter,
+			},
+			wantMetricName: "cache_bytes_total",
+		},
+		{
+			name: "legacy counter naming with trailing total and unit",
+			namer: MetricNamer{
+				UTF8Allowed:         false,
+				WithMetricSuffixes:  true,
+				LegacyCounterNaming: true,
+			},
+			metric: Metric{
+				Name: "requests_total",
+				Unit: "s",
+				Type: MetricTypeMonotonicCounter,
+			},
+			wantMetricName: "requests_seconds_total",
+			wantUnitName:   "seconds",
+		},
+		{
 			name: "metric name already contains ratio suffix",
 			namer: MetricNamer{
 				UTF8Allowed:        false,
