@@ -21,7 +21,8 @@ Use this guide to align contributions with the conventions expected in this repo
 - Add unit or end-to-end coverage for new behavior and exported API changes.
 - Use realistic data and behavior in tests.
 - Use exported APIs where possible to keep tests close to real library usage.
-- Prefer extending existing table-driven tests over adding new test functions. Adapt an existing test to a table-driven form when that avoids duplicated cases.
+- Use Go's standard library `testing` package following [Go Test Comments](https://go.dev/wiki/TestComments) (do not add `github.com/stretchr/testify` or other external test dependencies).
+- Prefer extending existing table-driven tests for overlapping cases, and adapt an existing test to a table-driven form when that avoids duplicated cases. Add a dedicated test function when a mode or invariant requires different assertion logic.
 
 ## Performance Work
 
@@ -29,14 +30,13 @@ Use this guide to align contributions with the conventions expected in this repo
 - Compare before and after results with `go test -run='^$' -count=6 -bench=. -benchmem ./...` and include `benchstat` output in the pull request.
 - Address benchmark regressions or explain why the affected case is not important.
 - Reuse allocations in hot paths where appropriate.
-- When reusing buffers passed through interfaces, document that callers must copy the contents and must not retain references.
 - Link supporting analysis for complex performance changes.
 
 ## Code and Documentation
 
 - Follow [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments) and the formatting and style guidance in [Go: Best Practices for Production Environments](https://peter.bourgon.org/go-in-production/#formatting-and-style).
+- Keep `go.mod` free of external dependencies; prefer Go standard library helpers rather than adding third-party packages.
 - State assumptions that affect correctness or design.
-- Document important ownership and lifetime semantics at the interface definition, not only in the implementation.
 - Add doc comments for all exported declarations.
 - Start code comments with a capital letter and end them with a full stop.
 - Prefer compact doc comments focused on the essential contract, invariants, and non-obvious behavior. Keep implementation details in local comments near the code they explain, and avoid duplicating them in declaration comments.
@@ -52,3 +52,4 @@ Use this guide to align contributions with the conventions expected in this repo
 ## CI and Workflow Changes
 
 - Declare required GitHub token permissions explicitly in workflow files. Missing permissions can otherwise surface as misleading authorization failures.
+- Files carrying a `synced from https://github.com/prometheus/prometheus` header (such as `.github/dependabot.yml` and synced workflows under `.github/workflows/`) are overwritten by automated repo-sync; land persistent edits upstream in `prometheus/prometheus`.

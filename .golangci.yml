@@ -31,7 +31,6 @@ linters:
     - predeclared
     - revive
     - sloglint
-    - testifylint
     - unconvert
     - unused
     - usestdlibvars
@@ -41,10 +40,6 @@ linters:
       rules:
         main:
           deny:
-            - pkg: sync/atomic
-              desc: Use go.uber.org/atomic instead of sync/atomic
-            - pkg: github.com/stretchr/testify/assert
-              desc: Use github.com/stretchr/testify/require instead of github.com/stretchr/testify/assert
             - pkg: io/ioutil
               desc: Use corresponding 'os' or 'io' functions instead.
             - pkg: github.com/pkg/errors
@@ -95,11 +90,6 @@ linters:
         - name: unused-parameter
         - name: var-declaration
         - name: var-naming
-    testifylint:
-      disable:
-        - float-compare
-        - go-require
-      enable-all: true
 run:
   timeout: 15m
 version: "2"
