@@ -10,7 +10,7 @@ Part of the [Prometheus](https://prometheus.io/) ecosystem, following the [OpenT
 - **Unit Handling**: Translate OTLP units to Prometheus unit conventions, using spec-correct UCUM mappings by default with an opt-out (`LegacyUnitMapping`) for callers pinned to pre-correction names
 - **Type-Aware Suffixes**: Optionally append `_total`, `_ratio` based on metric type
 - **Namespace Support**: Add configurable namespace prefixes
-- **UTF-8 Support**: Choose between Prometheus legacy scheme compliant metric/label names (`[a-zA-Z0-9:_]`) or untranslated metric/label names
+- **UTF-8 Support**: Choose between Prometheus legacy scheme compliant names (`[a-zA-Z_:][a-zA-Z0-9_:]*` for metrics, `[a-zA-Z_][a-zA-Z0-9_]*` for labels) or UTF-8 names without character escaping (with metric suffixes via `NoUTF8EscapingWithSuffixes`, or without suffixes via `NoTranslation`)
 - **Translation Strategy Configuration**: Select a translation strategy with a standard set of strings.
 
 ## Installation
@@ -128,7 +128,7 @@ namer := otlptranslator.MetricNamer{
 ### Configuration Options
 
 ```go
-// Prometheus-compliant mode - supports [a-zA-Z0-9:_]
+// Prometheus legacy scheme - produces [a-zA-Z_:][a-zA-Z0-9_:]*
 compliantNamer := otlptranslator.MetricNamer{UTF8Allowed: false, WithMetricSuffixes: true}
 
 // Transparent pass-through mode, aka "NoTranslation"
